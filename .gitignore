@@ -1,0 +1,48 @@
+# Secrets & environment variables
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
+
+# Databases & local state
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Go
+/server/bin/
+*.exe
+*.test
+*.out
+
+# Flutter / Dart / Mobile
+/mobile/.dart_tool/
+/mobile/.packages
+/mobile/build/
+/mobile/.flutter-plugins
+/mobile/.flutter-plugins-dependencies
+/mobile/android/.gradle/
+/mobile/android/local.properties
+/mobile/ios/Pods/
+/mobile/ios/.symlinks/
+/mobile/ios/Flutter/ephemeral/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/settings.json
+.idea/
