@@ -1,0 +1,58 @@
+{
+  "proto_ver": 1,
+  "description": "Deterministic WaxSeal v1 cross-language parity test vectors (libsodium / PyNaCl / Flutter sodium)",
+  "encoding": "RFC 4648 Section 5 URL-safe Base64 without padding",
+  "actors": {
+    "alice": {
+      "username": "alice",
+      "ed25519_seed": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+      "id_pub": "ebVWLo_mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ",
+      "x25519_secret": "ISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0-P0A",
+      "enc_pub": "WGmv9FBUlzLLqu1eXfmzCm2jHLDldCutWtShp2jxpns",
+      "fingerprint_blake2b_256_input": "raw_32b(id_pub) || raw_32b(enc_pub)",
+      "fingerprint_blake2b_256_hex": "37caab1dc14269fbac4ea3740a4960a3c82f341d81d9fcbc176e026affac87d2",
+      "fingerprint_blake2b_256_b64url": "N8qrHcFCafusTqN0Cklgo8gvNB2B2fy8F24Cav-sh9I",
+      "register_v1": {
+        "timestamp": 1766610000,
+        "canonical_payload": "REGISTER_V1\nalice\nebVWLo_mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ\nWGmv9FBUlzLLqu1eXfmzCm2jHLDldCutWtShp2jxpns\n1766610000",
+        "signature": "_HMSGu-5hPiGtrWoWzHqP1bqYcC1aZxUN7L9uCd6YxFBdf73Qt39uqA4dbr4d0Ynuz2dAYCQWZDZaXEKRnxNCg"
+      }
+    },
+    "bob": {
+      "username": "bob",
+      "ed25519_seed": "QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1eX2A",
+      "id_pub": "rcFAEfgtHFbZVqpPnXPYhYNhpgYEhSXg0Ixjjcdd2Mc",
+      "x25519_secret": "YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXp7fH1-f4A",
+      "enc_pub": "JE_juWPomd0pW6_84kjTUw86mnR5ugYwAmgOv-etrUk",
+      "fingerprint_blake2b_256_input": "raw_32b(id_pub) || raw_32b(enc_pub)",
+      "fingerprint_blake2b_256_hex": "b9753913e231d2aed6abe7356a246538b246add807c8a5c58c4899d563a9b42d",
+      "fingerprint_blake2b_256_b64url": "uXU5E-Ix0q7Wq-c1aiRlOLJGrdgHyKXFjEiZ1WOptC0",
+      "register_v1": {
+        "timestamp": 1766610000,
+        "canonical_payload": "REGISTER_V1\nbob\nrcFAEfgtHFbZVqpPnXPYhYNhpgYEhSXg0Ixjjcdd2Mc\nJE_juWPomd0pW6_84kjTUw86mnR5ugYwAmgOv-etrUk\n1766610000",
+        "signature": "3ugU8qTshT7FqVVd2Bi-S0HyYG61u-ETU6rCetakqIZq_QEgFF1WBaa6k8wMTtpaKoTkseYhDpJPKzem9rcTBA"
+      }
+    }
+  },
+  "auth_v1": {
+    "username": "alice",
+    "nonce": "paWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaU",
+    "canonical_payload": "AUTH_V1\nalice\npaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaU",
+    "signature": "IP4Osm5RHcDbUefBn5LoXVVj4GY99VIrRqbtcPK1CDBRckunifRlDrE6xxzN4OOzpagKjMUrO8qeTUHAPie9Ag"
+  },
+  "e2ee_msg_v1": {
+    "from": "alice",
+    "to": "bob",
+    "msg_id": "01940000-0000-7000-8000-000000000001",
+    "sent_at": 1766610123,
+    "shared_key_derivation": "crypto_box_beforenm(peer_enc_pub, own_enc_priv)",
+    "shared_key": "Dt-Tw06zrVklbShcB_uBzd6iJH5SWrD23pWfVNPcat8",
+    "aead_cipher": "crypto_aead_xchacha20poly1305_ietf",
+    "aead_aad_hex": "",
+    "nonce": "kJGSk5SVlpeYmZqbnJ2en6ChoqOkpaan",
+    "inner_plaintext_json": "{\"msg_id\":\"01940000-0000-7000-8000-000000000001\",\"sent_at\":1766610123,\"body\":\"Hello from scratch.\"}",
+    "ciphertext": "iQVlx5D2JRF1jzHWyf44zyH5oYvxfitRJTnN11b5CjA6c-cAd9hlqcUO3jBf3YtO3_nqmkIBPnVP9vmjDOd0KMoIj1Y1XYIo3SpNE9N9A2E6ko-dBttuVbv4O06skgzuYAgT_nGG5LJO1O1PSXZJjM3-nA",
+    "canonical_payload": "MSG_V1\n01940000-0000-7000-8000-000000000001\nalice\nbob\nkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaan\niQVlx5D2JRF1jzHWyf44zyH5oYvxfitRJTnN11b5CjA6c-cAd9hlqcUO3jBf3YtO3_nqmkIBPnVP9vmjDOd0KMoIj1Y1XYIo3SpNE9N9A2E6ko-dBttuVbv4O06skgzuYAgT_nGG5LJO1O1PSXZJjM3-nA",
+    "signature": "U3Yz159EohLYeW0VqUyG3TtFmtOQmd8MvZmb9MoDteCDLoS2Vxy6CE__N2MrV3G4Rrp5zeBOmSMD6ziXsWMwCQ"
+  }
+}

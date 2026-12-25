@@ -32,6 +32,8 @@ All binary fields serialized in JSON MUST use **URL-safe Base64 without padding*
 ### Key Binding
 On first launch, the client generates both an Ed25519 identity keypair and an X25519 encryption keypair. The Ed25519 key signs the X25519 public key and the claimed `@username` so no relay can substitute the encryption key silently.
 
+Deterministic cross-language reference vectors for all v1 primitives and canonical envelopes (`REGISTER_V1`, `AUTH_V1`, `MSG_V1`, and `XChaCha20-Poly1305`) are maintained in `spec/test_vectors_v1.json`.
+
 ### Username Rules
 - Format: lowercase ASCII `^[a-z0-9_]{3,24}$`
 - Stored and compared canonically in lowercase.
@@ -150,9 +152,11 @@ Before sending, Alice's client constructs a plaintext JSON inner payload:
   "body": "Hello from scratch."
 }
 ```
-Alice encrypts this JSON payload using `X25519` shared key derivation (`alice.enc_priv`, `bob.enc_pub`) + `XChaCha20-Poly1305` with a fresh random 24-byte `nonce`, producing `ciphertext`.
+Alice encrypts the UTF-8 inner JSON bytes in two exact `libsodium` steps:
+1. **Shared Key Derivation (`X25519` + `HSalsa20`):** `shared_key = crypto_box_beforenm(bob.enc_pub, alice.enc_priv)` (32 bytes; symmetric with `crypto_box_beforenm(alice.enc_pub, bob.enc_priv)`).
+2. **AEAD Encryption (`XChaCha20-Poly1305` IETF):** `ciphertext = crypto_aead_xchacha20poly1305_ietf_encrypt(plaintext_utf8, aad=b"", nonce=nonce_24b, key=shared_key)` using empty Additional Authenticated Data (`b""`, 0 bytes) and a fresh cryptographically random 24-byte `nonce`.
 
-Alice signs the outer routing metadata + ciphertext hash (`MSG_V1\n<msg_id>\n<from>\n<to>\n<nonce>\n<ciphertext>`) with `alice.id_priv` so the relay and recipient can verify authenticity without decrypting.
+Alice signs the outer routing metadata + ciphertext (`MSG_V1\n<msg_id>\n<from>\n<to>\n<nonce>\n<ciphertext>`) with `alice.id_priv` so the relay and recipient can verify authenticity without decrypting.
 
 **Client -> Server (`send_msg`):**
 ```json
@@ -170,9 +174,10 @@ Alice signs the outer routing metadata + ciphertext hash (`MSG_V1\n<msg_id>\n<fr
 ```
 
 **Server Behavior:**
-1. Confirm `from` matches the authenticated WebSocket session's username.
-2. Enforce maximum payload size (e.g., 16 KiB for text-only v1).
-3. Return a server acceptance receipt to Alice:
+1. Confirm `from` matches the authenticated WebSocket session's username, `to` is a registered username, and the Ed25519 `signature` over `MSG_V1` verifies against `from`'s `id_pub`.
+2. Enforce maximum payload size (16 KiB decoded `ciphertext` max for text-only v1).
+3. Handle `msg_id` idempotency strictly by routing tuple: if `msg_id` already exists in the queue with the same `(from, to)`, return `server_ack` idempotently; otherwise reject with an `error` frame (`code: "duplicate_msg_id"`).
+4. Return a server acceptance receipt to Alice:
    ```json
    {
      "type": "server_ack",
@@ -180,8 +185,8 @@ Alice signs the outer routing metadata + ciphertext hash (`MSG_V1\n<msg_id>\n<fr
      "received_at": 1766610124
    }
    ```
-4. If `bob` has an active WebSocket session, forward the envelope immediately as `"type": "deliver_msg"`.
-5. Regardless of online status, hold the envelope in the ephemeral offline queue (TTL: 7 days max) **until** `bob` sends `client_ack`. If `bob` is offline, fire a push wake-up (Section 5).
+5. If `bob` has an active WebSocket session, forward the envelope immediately as `"type": "deliver_msg"`.
+6. Regardless of online status, hold the envelope in the ephemeral offline queue (TTL: 7 days max) **until** `bob` sends `client_ack`. If `bob` is offline, fire a push wake-up (Section 5).
 
 ### 4.3 Delivery Acknowledgment & Immediate Purge
 After `bob`'s client verifies `signature`, decrypts `ciphertext`, and commits the message to its local encrypted SQLCipher database, `bob` sends:
@@ -195,8 +200,27 @@ After `bob`'s client verifies `signature`, decrypts `ciphertext`, and commits th
 ```
 
 **Server Behavior:**
-- Immediately **DELETE** the stored envelope for `msg_id` from the queue.
-- Optionally forward a lightweight delivery receipt (`delivered_at`) to `alice` if online.
+- Immediately **DELETE** the stored envelope for `msg_id` from the queue, scoped strictly to the authenticated recipient (`to == session.username`).
+- Forward a lightweight delivery receipt to `alice` if online:
+  ```json
+  {
+    "type": "delivery_receipt",
+    "msg_id": "01940000-0000-7000-8000-000000000001",
+    "delivered_at": 1766610125
+  }
+  ```
+
+### 4.4 WebSocket Error Frame
+When authentication or frame validation fails over `WSS /v1/ws`, the server responds with a structured error frame (closing the connection immediately for authentication failures, or keeping the authenticated session open for recoverable per-message errors):
+```json
+{
+  "type": "error",
+  "code": "duplicate_msg_id",
+  "detail": "msg_id already exists for a different sender/recipient pair",
+  "msg_id": "01940000-0000-7000-8000-000000000001"
+}
+```
+(`msg_id` is included when the error applies to a specific message frame and omitted otherwise.)
 
 ---
 
